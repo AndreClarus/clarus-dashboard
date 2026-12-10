@@ -1,0 +1,28 @@
+name: Atualizar dados da dashboard
+
+on:
+  schedule:
+    - cron: '47 5 * * *'   # todo dia às 02:47 (horário de Brasília)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q "psycopg[binary]"
+      - name: Gerar dados a partir do sistema
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python atualizacao/atualizar.py
+      - name: Publicar
+        run: |
+          git config user.name "Atualização automática"
+          git config user.email "actions@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet || git commit -m "Dados atualizados $(TZ=America/Sao_Paulo date +%d/%m/%Y)" && git push
